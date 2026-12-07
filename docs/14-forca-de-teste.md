@@ -24,6 +24,10 @@ Adoção em três passos, nessa ordem, porque full run em repo grande custa hora
 
 Sinal de decisão (da pesquisa, [doc 13](13-evidencias-da-literatura.md)): **score abaixo de ~60% num desses módulos significa parar de acelerar feature ali e investir em teste**, porque a suíte está aprovando o que não verifica.
 
+**Antes do Stryker: mutação manual no fim da mudança.** Adotar a ferramenta é decisão de dependência e de minutos de CI. Enquanto ela não vem, a versão de bolso cabe em qualquer projeto: no fim da mudança, nos arquivos do diff que tomam decisão, 5 a 7 mutantes escolhidos à mão e um script que aplica, roda o teste mais estreito e restaura ([`mutantes.py`](../templates/scripts/mutantes.py)). O ganho não é o score, é a **triagem de cada sobrevivente** (equivalente, sem proteção ou decisão do usuário), descrita no [doc 15](15-olhos-de-fora.md) junto com o agente que roda isso com olhos de fora. Durante o vermelho do TDD, a lista de operadores serve de checklist para escolher exemplos fortes; mutante de verdade, só no fim.
+
+**Antes de escrever o corpo do teste: dê nome à quebra.** Que mudança de produção faz este teste falhar, e ela é um bug ou uma decisão? Sem resposta, o teste não verifica nada observável. Se só uma decisão o derruba (valor de constante, texto exato, estrutura interna), é detector de mudança: dispara a cada redesenho e dorme durante os bugs. A resposta vira o nome do teste e o primeiro mutante a tentar.
+
 > **Gotcha de escopo**: mutation testing só vê os testes que o mutador executa. Apontá-lo para um módulo coberto apenas por testes de integração (que rodam noutra suíte, ou pedem banco e servidor) devolve 0% e parece dívida gigante, quando o problema é escopo errado. Ou traga o módulo para a suíte unitária, ou tire-o do alvo, mas não leia o zero como qualidade.
 
 ## Peça 2, property-based testing: o teste que o autor não imaginou

@@ -2,7 +2,7 @@
 
 Pedir no prompt "nunca dê force push" é probabilístico: funciona até o dia em que não funciona. Hook de `PreToolUse` é **determinístico**: o comando é bloqueado antes de executar, sempre, independente do que o modelo "decidiu".
 
-Templates: [`settings.json`](../templates/.claude/settings.json) · [`block-dangerous-git.sh`](../templates/.claude/hooks/block-dangerous-git.sh) · [`eslint-fix-edited.sh`](../templates/.claude/hooks/eslint-fix-edited.sh)
+Templates: [`settings.json`](../templates/.claude/settings.json) · [`block-dangerous-git.sh`](../templates/.claude/hooks/block-dangerous-git.sh) · [`eslint-fix-edited.sh`](../templates/.claude/hooks/eslint-fix-edited.sh) · [`a11y-lint.mjs`](../templates/scripts/a11y-lint.mjs)
 
 ## Guardrails de time, não individuais
 
@@ -58,6 +58,23 @@ O segundo hook roda ESLint `--fix` **só no arquivo que acabou de ser editado** 
 3. **Silencioso**: output descartado, para não poluir o contexto do agente.
 4. **Degrada bem**: sem `jq`, sem o arquivo (deletado/renomeado), fora de `.ts/.tsx`, sai quieto. `--no-install`: usa o ESLint do projeto, nunca baixa nada.
 5. **Se um dia reportar algo, que seja no stderr**: stdout de hook vai para o debug log; **só o stderr chega ao agente**. Um hook de gate que imprime as violações em stdout entrega o alarme sem o diagnóstico, e o agente sabe que falhou sem saber o quê.
+
+## Quando o hook do agente vira pre-commit: lint só nas linhas do commit
+
+O verificador de acessibilidade do painel do estudo de caso nasceu como `PostToolUse`: a cada edição de `.jsx`/`.tsx`, rodava o `eslint-plugin-jsx-a11y` e devolvia ao modelo só os erros das linhas mudadas. Uma semana depois virou **pre-commit** ([template](../templates/scripts/a11y-lint.mjs)), por dois motivos que valem para qualquer checagem que *barra* em vez de *corrigir*:
+
+- **Pega também quem não é o agente.** Edição feita no editor, por outra ferramenta ou por um humano passa pelo commit; pelo `PostToolUse`, não.
+- **Roda uma vez por commit, não a cada edição.** Mais leve, e o agente recebe a lista inteira num ponto em que faz sentido corrigir, em vez de um alarme a cada arquivo meio escrito.
+
+O `PostToolUse` continua certo para o que **corrige** sozinho e nunca barra (o `--fix` acima). O que barra vai para o git, onde vale para humano e agente.
+
+Três decisões do template que valem para qualquer gate novo num repo com dívida:
+
+1. **Só as linhas que o commit muda.** Problema antigo do arquivo não barra, então o gate liga hoje, sem o PR de zerar a dívida do [doc 02](02-gate-de-ci.md). É o mesmo recorte da cobertura no diff do [doc 14](14-forca-de-teste.md), e cada arquivo tocado fica um pouco melhor.
+2. **Ferramenta fora do projeto, com versões pinadas.** O ESLint e o plugin ficam num cache em `~/.cache`, instalados uma vez nas versões do script. O gate de acessibilidade não quebra quando o lint do framework quebra num upgrade (no estudo de caso, o do painel estava quebrado desde uma major do framework), e não entra no `package.json` de ninguém.
+3. **Falha da instalação avisa alto e deixa passar.** Sem rede, o commit sai com "acessibilidade NÃO conferida neste commit" no terminal: limite visível, não silencioso ([doc 10](10-guardrails-alem-do-ci.md)).
+
+E a regra que acompanha no contrato: **silenciar a ferramenta não conta como correção.** `aria-label` genérico, `aria-hidden` para esconder e `eslint-disable` passam no gate e pioram a página. É a cláusula anti-cosmética do [doc 01](01-contexto-do-projeto.md) com os nomes das válvulas desta ferramenta. Nenhuma ferramenta prova conformidade com WCAG: teclado e leitor de tela continuam sendo teste humano.
 
 ## Limitação conhecida: falso positivo por substring
 

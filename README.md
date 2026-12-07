@@ -34,7 +34,7 @@ Sem plugin, o mesmo efeito vem de um clone com symlink (`ln -s <este-repo>/.clau
 
 ### Adotar do zero
 
-Siga os 7 passos de [Como adotar em um repositório novo](#como-adotar-em-um-repositório-novo).
+Siga os 8 passos de [Como adotar em um repositório novo](#como-adotar-em-um-repositório-novo).
 
 ### Só um arquivo
 
@@ -83,6 +83,8 @@ Mesmo modelo nos dois casos. O que mudou foi o processo que a skill impõe: audi
 | [12. Fronteira runtime](docs/12-fronteira-runtime.md) | Guardrails de dev versus de runtime de LLM: o que transferiu, e as opções OSS (com ressalvas) para quem constrói produto |
 | [13. Evidências da literatura](docs/13-evidencias-da-literatura.md) | Os números públicos (Veracode, GitClear, USENIX, DORA, RCTs) que sustentam cada doc, e o que a literatura recomenda mas ficou fora por custo |
 | [14. Força de teste](docs/14-forca-de-teste.md) | Cobertura mede execução, não verificação: mutation testing, property-based testing e cobertura no código novo do PR |
+| [15. Olhos de fora](docs/15-olhos-de-fora.md) | Revisão por subagente que recebe só o diff, auditor de testes com mutantes próprios e teste às cegas por um agente-cliente, uma rodada de cada |
+| [16. Do worktree ao deploy](docs/16-do-worktree-ao-deploy.md) | Worktree por tarefa, ambiente de teste descartável, vários agentes na mesma entrega, deploy conferido no servidor e o olhar depois do deploy |
 
 ### Artefatos prontos (`templates/`)
 
@@ -99,6 +101,9 @@ templates/
 │   └── CODEOWNERS                  # config que o agente executa só muda com revisor humano
 ├── .claude/
 │   ├── settings.json               # hooks + plugins versionados (guardrails de time)
+│   ├── agents/
+│   │   ├── auditor-de-testes.md    # revisão de fora dos testes, com mutantes próprios (doc 15)
+│   │   └── cliente-as-cegas.md     # teste às cegas: só navegador + texto de novidades (doc 15)
 │   ├── hooks/
 │   │   ├── block-dangerous-git.sh  # PreToolUse: bloqueia git destrutivo
 │   │   └── eslint-fix-edited.sh    # PostToolUse: auto-fix só no arquivo editado
@@ -110,6 +115,9 @@ templates/
 │   ├── skills-install.mjs          # restaura skills do lock (postinstall seguro)
 │   ├── jira-attach.sh              # anexa evidência a issue do Jira via REST
 │   ├── diff-coverage.mjs           # cobertura nas linhas novas do PR (doc 14)
+│   ├── mutantes.py                 # mutação manual com restauração garantida (docs 14 e 15)
+│   ├── a11y-lint.mjs               # pre-commit: jsx-a11y só nas linhas do commit (doc 04)
+│   ├── a11y-lint.eslint.config.mjs # config do a11y-lint, fora do ESLint do projeto
 │   └── test-guardrails.sh          # canário do hook: must-block/must-pass (doc 11)
 └── .npmrc                          # save-exact=true
 ```
@@ -162,6 +170,7 @@ Quatro regras para o agente que vier por aqui:
 4. Supply chain: `.npmrc` com `save-exact`, pins exatos, `dependabot.yml` e `audit.yml` ([doc 03](docs/03-supply-chain.md)).
 5. Branch protection: exija o check `ci` e bloqueie push direto na branch principal. Sem isso o gate não trava nada (passo manual, precisa de admin).
 6. Crie um comando `/task` adaptado ao seu tracker ([doc 06](docs/06-fluxo-de-task.md)).
+7. Escreva no contrato o fluxo de entrega: revisão de fora antes do teste manual, teste às cegas, deploy conferido no servidor e o olhar depois ([doc 15](docs/15-olhos-de-fora.md), [doc 16](docs/16-do-worktree-ao-deploy.md)); os agentes vêm de `templates/.claude/agents/`.
 
 ## Licença
 

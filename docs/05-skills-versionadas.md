@@ -56,6 +56,22 @@ O lock vendoriza skills avulsas. **Plugins de marketplace** (skills invocadas co
 
 Na máquina, uma vez: instale o rtk pelo gerenciador do seu SO (`brew` no macOS/Linux, `winget` no Windows, `install.sh` do repo como fallback; [lista completa](https://github.com/rtk-ai/rtk#installation)) e rode `rtk init -g` (o `-g` põe o hook e o `RTK.md` na config global). **Não rode `rtk init` dentro do repo**: ele injeta ~150 linhas no `CLAUDE.md`, estourando o teto do [doc 01](01-contexto-do-projeto.md), e o hook já faz a reescrita sem instrução nenhuma. Plugin habilitado no repo e ausente na máquina: o Claude Code avisa na abertura; `claude plugins install <nome>` resolve.
 
+## Vários repos, um plugin
+
+Com dois ou mais repos do mesmo time, as skills, agentes e hooks próprios tendem a ser copiados no `.claude/` de cada um, e as cópias divergem. No estudo de caso havia três cópias desatualizadas das mesmas skills de processo e uma skill de roteamento apontando para skills que não existiam mais.
+
+O que resolveu foi um **plugin privado do time**: um repo com `.claude-plugin/plugin.json`, `skills/`, `agents/`, `hooks/hooks.json` (hooks com `${CLAUDE_PLUGIN_ROOT}` no caminho) e, se fizer sentido, o MCP do time. Cada repo liga o plugin no `enabledPlugins` do `.claude/settings.json` versionado. Mudou uma skill? Commit e push no repo do plugin; a sessão pega a versão nova ao abrir. A regra que vai no contrato: **não crie skill, agente nem hook do time no `.claude/` de um repo**.
+
+> **Gotcha de instalação**: `claude plugin install --scope project` registra uma pasta só, e cada worktree novo aparece como "enabled but isn't installed". O que funciona em worktree: instalar no escopo do usuário e desligar no global, deixando cada repo ligar.
+>
+> ```bash
+> claude plugin marketplace add git@github.com:<org>/<repo-do-plugin>.git
+> claude plugin install <plugin>@<marketplace> --scope user
+> claude plugin disable <plugin>@<marketplace> --scope user
+> ```
+
+Plugin do próprio time não precisa de lock por hash: o dono do código é o dono da skill, e o histórico do repo do plugin é a trilha de auditoria. Skill de terceiro continua no lock acima.
+
 ## MCP também é dependência
 
 Servidor MCP é código que o agente executa com as suas credenciais, e a regra de supply chain do [doc 03](03-supply-chain.md) vale igual: `npx @playwright/mcp@latest` e `docker run ...:latest` puxam versão nova a cada sessão, sem PR nenhum (é o AST07, *update drift*, do OWASP Agentic Skills Top 10). O [`.mcp.json`](../templates/.mcp.json) template vem pinado: pacote npm em versão exata, imagem Docker por digest (`docker image inspect --format '{{index .RepoDigests 0}}' <imagem>` mostra o digest da que você já roda). Dependabot não lê `.mcp.json`; o bump é manual e entra como PR, com o diff do digest visível.

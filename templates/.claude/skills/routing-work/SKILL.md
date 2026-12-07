@@ -29,9 +29,9 @@ Cerimônia escala com o tamanho do trabalho, não com a vontade de rigor. Decis�
 
 ## Decisões fixas
 
-- **UM reviewer por diff**: ⟨sua skill de review⟩; não somar reviewers.
+- **UMA revisão de fora por entrega**: ⟨review de código⟩ + ⟨auditor de testes⟩ em paralelo, cada um só com o diff e o objetivo em uma frase, sem o histórico da sessão. O ajuste que sair se confere por teste automático, sem rodada nova.
 - Verificação com evidência fresca antes de qualquer "pronto", em todo tier ≥ T1.
-- ⟨proibições do seu contexto, ex.: worktrees se você roda múltiplas instâncias no mesmo checkout⟩
+- ⟨proibições do seu contexto, ex.: trabalho no checkout principal ou `git stash` quando várias sessões rodam ao mesmo tempo⟩
 
 ## "Verde" por repo
 
@@ -44,5 +44,6 @@ Cerimônia escala com o tamanho do trabalho, não com a vontade de rigor. Decis�
 |---|---|
 | Spec duplicada (doc local + issue) | Um artefato só: T2 = nenhum persistente; T3 = issue no tracker |
 | Spec-pai criada no repo consumidor | Pai no dono do contrato; o resto é sub-issue |
-| Dois reviewers no mesmo diff | Só ⟨review⟩ |
+| Rodada nova de revisão a cada ajuste | Uma rodada por entrega; o ajuste se confere por teste |
+| Revisor recebendo a conversa inteira | Só o diff e o objetivo: quem confere não herda as premissas de quem escreveu |
 | "Qualidade máxima" = mais processo | Qualidade = grounding + stress-test + TDD + review + evidência fresca |

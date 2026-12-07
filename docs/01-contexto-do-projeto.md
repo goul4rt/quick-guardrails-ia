@@ -24,6 +24,8 @@ Regra vaga ("escreva código limpo") não muda comportamento. Regra objetiva sim
 - **Convenção de `data-testid`**: kebab-case, ação por último (`submit-button`, não `button-submit`), nunca valor dinâmico, único por tela, só em elementos críticos, com exemplos ✅/❌ em código.
 - **Fluxo de branches em tabela**: de onde cada tipo nasce, para onde abre PR, o que recebe merge. O agente consulta a tabela em vez de adivinhar.
 - **Canal único de data fetching**: "toda chamada nova segue o padrão do serviço vizinho" aponta o diretório e o padrão, em vez de descrever abstratamente.
+- **Decisão de produto como caso de uso, nunca como adjetivo**: "o dono com uma conta só confere o fluxo inteiro" decide entre duas implementações; "o mais seguro" não decide nada, e cada sessão o lê de um jeito.
+- **Antes de mexer em estrutura compartilhada** (cache, schema, payload salvo, chave de Redis), escreva três linhas: *como é hoje, quem usa, como fica*. A regra nasceu de uma limpeza de cache para conter memória: o autor pensou em quem lia o cache, não em quem comparava "antes × depois" nos eventos de atualização. O "antes" passou a chegar vazio, e o bot anunciou silenciamentos que já tinham vencido.
 
 Cada regra dessas é **checável num diff**: um reviewer (humano ou agente) consegue dizer objetivamente se foi violada.
 
@@ -66,6 +68,16 @@ Por que import e não symlink: o `CLAUDE.md` ganha lugar para o que só vale no 
 ### 6. Orçamento de tamanho, senão o guia vira enciclopédia
 
 As cinco seções acima só adicionam, e é assim que um `CLAUDE.md` cresce 60% numa auditoria e ninguém percebe: cada item, isolado, se justifica. O contrato precisa de um teto declarado no próprio arquivo e de uma regra de troca: **seção nova nomeia o que foi consolidado ou removido**, a mesma disciplina que o repo aplica a código. Sem isso o arquivo continua tecnicamente correto e para de ser lido, que é o modo de falha mais caro deste doc: o agente carrega tudo a cada sessão, então o custo do inchaço é pago em toda tarefa, não uma vez.
+
+## Workspace com vários repos: o contrato da pasta-mãe
+
+Quando o trabalho começa numa pasta que junta vários repos (bot, painel, landing), o Claude Code carrega o `CLAUDE.md` da pasta onde a sessão abriu e os dos ancestrais. O de um subdiretório só entra no contexto quando um arquivo daquela pasta é lido, **tarde demais para o plano**: o agente propõe a abordagem sem as regras do repo que vai mexer.
+
+O que resolveu no estudo de caso:
+
+- **Um `CLAUDE.md` na pasta-mãe**, curto, com a tabela de repos (pasta, remoto, branch padrão), as regras que valem para todos e o fluxo de feature de ponta a ponta. Ele é lido em toda sessão, inclusive em worktree.
+- **A primeira regra dele**: *leia o `CLAUDE.md` do repo que vai mexer antes de propor plano ou abrir arquivo; mudança que toca dois repos, leia os dois.*
+- A pasta-mãe pode ser um repo só de contrato e ferramentas, com os repos de código no `.gitignore` dela. Aí as skills e os hooks do time também moram nela ([doc 05](05-skills-versionadas.md), "Vários repos, um plugin").
 
 ## O fluxo para escrever
 
