@@ -28,6 +28,8 @@ Lista checável para auditar um projeto contra este guideline, ou guiar a implem
   - *Verificar*: lint reprova supressão sem comentário; o contrato manda repensar a causa, não reescrever até o gate calar
 - [ ] **Regra de STOP** para cada operação em que o "fix" sugerido pela ferramenta é catástrofe, [doc 10](docs/10-guardrails-alem-do-ci.md)
   - *Verificar*: sintoma exato + PARE + caminho certo + proibição do atalho
+- [ ] `(se aplica, workspace com vários repos)` `CLAUDE.md` na pasta-mãe com a tabela de repos e a regra "leia o `CLAUDE.md` do repo que vai mexer antes de planejar", [doc 01](docs/01-contexto-do-projeto.md#workspace-com-vários-repos-o-contrato-da-pasta-mãe)
+  - *Verificar*: uma sessão aberta na pasta-mãe cita a regra do repo-alvo no plano, antes de abrir arquivo dele (o `CLAUDE.md` de subpasta só carrega quando um arquivo dela é lido)
 
 ## 2. Guardrails do harness, [doc 04](docs/04-guardrails-do-agente.md)
 
@@ -43,6 +45,8 @@ Lista checável para auditar um projeto contra este guideline, ou guiar a implem
   - *Verificar*: commit em branch de integração é bloqueado; rebase/merge em andamento passa sem erro
 - [ ] **Canário por gate**: casos must-block e must-pass versionados, rodando no CI, [template](templates/scripts/test-guardrails.sh) / [doc 11](docs/11-teste-o-guardrail.md)
   - *Verificar*: sabotar o hook de propósito (remover uma regra) deixa o canário vermelho; restaurar volta ao verde
+- [ ] `(se aplica, UI com JSX)` Lint de acessibilidade no **pre-commit**, barrando só erro nas linhas que o commit muda, com a ferramenta pinada fora do projeto, [template](templates/scripts/a11y-lint.mjs) / [doc 04](docs/04-guardrails-do-agente.md#quando-o-hook-do-agente-vira-pre-commit-lint-só-nas-linhas-do-commit)
+  - *Verificar*: commitar uma linha nova com `<div onClick={f}>` reprova; um commit que toca outra linha de um arquivo com o mesmo problema antigo passa. O contrato proíbe silenciar (`aria-label` genérico, `aria-hidden`, `eslint-disable`)
 
 ## 3. Gate de CI, [doc 02](docs/02-gate-de-ci.md)
 
@@ -107,6 +111,8 @@ Lista checável para auditar um projeto contra este guideline, ou guiar a implem
   - *Verificar*: nenhum segredo no `.mcp.json` commitado; clone limpo + `.env` preenchido = tracker plugado
 - [ ] `(se aplica)` Servidores MCP **pinados** como qualquer dependência: pacote npm em versão exata, imagem Docker por digest `sha256`, nunca `@latest`/`:latest`; servidor novo entra pelo `.mcp.json` versionado, não pela config pessoal, [doc 05](docs/05-skills-versionadas.md)
   - *Verificar*: `grep -nE '@latest|:latest' .mcp.json` vazio (controle: fabrique um `"x@latest"` e confirme que o grep o acusa)
+- [ ] `(se aplica, 2+ repos)` Skills, agentes e hooks **do time num plugin próprio**, ligado pelo `enabledPlugins` de cada repo, nunca copiados no `.claude/` de cada um, [doc 05](docs/05-skills-versionadas.md#vários-repos-um-plugin)
+  - *Verificar*: nenhum repo tem skill do time em `.claude/skills/`; um worktree novo abre com o plugin ligado (instalação no escopo do usuário, desligada no global; `--scope project` quebra em worktree)
 - [ ] `(se aplica, tracker com sub-issues)` Cascata de fechamento automatizada, [template](templates/.github/workflows/close-sub-issues.yml)
 
 ## 7. Meta, [docs 07](docs/07-licoes-aprendidas.md), [09](docs/09-custos.md)
@@ -118,6 +124,24 @@ Lista checável para auditar um projeto contra este guideline, ou guiar a implem
 - [ ] Exceções de convenção **documentadas no PR** que as comete, não escondidas
 - [ ] Limites e capes explícitos, nenhum truncamento silencioso em scan/automação
 - [ ] Regra de promoção ativa: guardrail de memória que falhou 2× sobe de nível (hook, contrato ou automação)
+
+## 8. Da entrega ao ar, [docs 15](docs/15-olhos-de-fora.md) e [16](docs/16-do-worktree-ao-deploy.md)
+
+- [ ] **Revisão de fora** no fluxo, com tudo commitado e antes do teste manual: subagentes que recebem só o diff e o objetivo em uma frase, um no código e um nos testes, [template](templates/.claude/agents/auditor-de-testes.md)
+  - *Verificar*: o passo está escrito no contrato com o que o subagente recebe; o pedido real de uma entrega recente não carrega a conversa nem "o que já testei"
+- [ ] `(se aplica, arquivos que decidem acesso, dinheiro, cota, parsing)` Mutação no fim da mudança com **triagem de cada sobrevivente** (equivalente, sem proteção, decisão do usuário), [template](templates/scripts/mutantes.py) / [doc 14](docs/14-forca-de-teste.md)
+  - *Verificar*: o relatório da última entrega traz `mortos/total` por arquivo e um veredito por sobrevivente, não uma lista crua
+- [ ] `(se aplica, produto com tela)` **Teste às cegas** por um agente que só tem ferramentas de navegador e recebe o texto de novidades, nunca o diff, [template](templates/.claude/agents/cliente-as-cegas.md)
+  - *Verificar*: a linha `tools:` do agente não tem `Read`, `Grep`, `Glob` nem `Bash` (controle: confira que o grep acusa um `tools: Read` fabricado)
+- [ ] Orçamento escrito: **uma revisão de fora e um teste às cegas por entrega**; o ajuste que sair deles se confere por teste, sem rodada nova
+- [ ] `(se aplica, várias sessões ou agentes no mesmo repo)` **Um worktree por tarefa, nunca `git stash`**, com `.worktrees/` fora do git e do alcance de lint, typecheck e testes
+  - *Verificar*: `git check-ignore .worktrees/x` acusa; o lint e o test runner não listam arquivo de `.worktrees/`
+- [ ] `(se aplica, agentes em paralelo)` Trava única para comando pesado (`lockf`/`flock`) dita no pedido de cada agente; suíte inteira uma vez por agente, no fim
+- [ ] `(se aplica, .env local aponta para produção)` **Ambiente de teste descartável** com `up`/`down` num comando; banco só o de teste, e fora do ar o relatório diz "não verificado"
+  - *Verificar*: depois do `down`, nenhum container ou processo do ambiente de teste fica de pé
+- [ ] "Está no ar" só com o **commit conferido no servidor**, não com o run verde do deploy
+  - *Verificar*: o fluxo de deploy diz onde ler o commit que está rodando; `(se aplica)` o rollback automático tem canário (erro do próprio serviço reprova, erro de outro serviço no mesmo projeto de telemetria passa)
+- [ ] **Olhar depois** como passo do fluxo: analytics e logs filtrados pela área mexida, uma a duas horas após o deploy
 
 ---
 

@@ -68,6 +68,8 @@ Dois reviewers automáticos com papéis distintos, ambos sobre o diff completo d
 
 Um confere se o código segue o contrato; o outro, se não fez demais. São falhas diferentes e um reviewer só tende a não pegar as duas.
 
+O segundo ecossistema do guideline refinou o desenho em dois pontos ([doc 15](15-olhos-de-fora.md)): os revisores recebem **só o diff e o objetivo**, nunca a conversa, para não herdar as premissas de quem escreveu; e o segundo papel virou um **auditor de testes** com mutantes próprios, porque com o agente escrevendo código e teste é ali que o erro passa calado.
+
 ### `--dry-run`: simular sem efeito colateral
 
 O modo `--dry-run` faz **tudo** (evidência, checklist, reviews) exceto push e comentários no Jira: no lugar, grava os dois comentários como `.md` locais, marcados como simulação. Serve para validar o fluxo (e o próprio comando) sem sujar a issue. Todo fluxo de agente com efeitos externos merece um dry-run.
