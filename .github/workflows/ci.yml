@@ -22,6 +22,12 @@ jobs:
       - name: Canário do hook de git destrutivo (must-block + must-pass)
         run: bash templates/scripts/test-guardrails.sh templates/.claude/hooks/block-dangerous-git.sh
 
+      - name: Canário do mutantes.py (mata, acusa sobrevivente, restaura)
+        run: bash scripts/test-mutantes.sh
+
+      - name: Canário do a11y-lint (linha nova barra, erro antigo fora do diff passa)
+        run: bash scripts/test-a11y-lint.sh
+
       - name: Canário do checker de docs (must-block)
         run: |
           mkdir -p /tmp/doc-canary/docs
